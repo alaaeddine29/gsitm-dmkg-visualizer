@@ -1,0 +1,7 @@
+change,subject,relation,object
+added,R14,connected_to,R10a
+added,R14,connected_to,R13
+added,R14,connected_to,R15
+added,R5,availability,closed
+removed,R14,availability,closed
+removed,R5,connected_to,R4

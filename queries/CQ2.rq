@@ -1,0 +1,22 @@
+PREFIX dmkg: <https://w3id.org/dmkg-demo/vocab#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Visitors whose recorded room presence overlaps the old/new display period.
+# Presence is not proof of observing the artwork.
+SELECT DISTINCT ?visitor ?room ?phase ?from ?to WHERE {
+  VALUES (?artwork ?event) { ("P1" 720) } # @params
+  ?p dmkg:id ?artwork .
+  ?loc a dmkg:EffectiveFact ; rdf:subject ?p ;
+       rdf:predicate dmkg:displayed_in ; rdf:object ?r ;
+       dmkg:startMinute ?ls ; dmkg:endMinute ?le .
+  ?r dmkg:id ?room .
+  FILTER(?le = ?event || ?ls = ?event)
+  BIND(IF(?le = ?event, "before", "after") AS ?phase)
+  ?presence a dmkg:EffectiveFact ; rdf:subject ?state ;
+            rdf:predicate dmkg:located_in ; rdf:object ?r ;
+            dmkg:startMinute ?vs ; dmkg:endMinute ?ve .
+  ?state a dmkg:V_seq ; dmkg:dimension "mo" ; dmkg:visitorId ?visitor .
+  FILTER(?ls < ?ve && ?vs < ?le)
+  BIND(IF(?ls > ?vs, ?ls, ?vs) AS ?from)
+  BIND(IF(?le < ?ve, ?le, ?ve) AS ?to)
+} ORDER BY ?from ?visitor ?room

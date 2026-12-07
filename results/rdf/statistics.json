@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "stored_nodes": 92,
+    "stored_edges": 129,
+    "effective_facts": 106,
+    "triples": 3901
+  },
+  "artwork_relocation": {
+    "stored_nodes": 100,
+    "stored_edges": 145,
+    "effective_facts": 112,
+    "triples": 4326
+  },
+  "room_closure": {
+    "stored_nodes": 103,
+    "stored_edges": 146,
+    "effective_facts": 114,
+    "triples": 4429
+  },
+  "temporary_exhibition": {
+    "stored_nodes": 103,
+    "stored_edges": 155,
+    "effective_facts": 123,
+    "triples": 4761
+  }
+}

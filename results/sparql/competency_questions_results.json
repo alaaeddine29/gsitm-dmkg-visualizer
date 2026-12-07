@@ -1,0 +1,546 @@
+[
+  {
+    "cq": "CQ1",
+    "case": "before",
+    "scenario": "artwork_relocation",
+    "parameters": null,
+    "rows": [
+      {
+        "artwork": "P1",
+        "room": "R3",
+        "from": 540,
+        "to": 720
+      }
+    ],
+    "elapsed_ms": 94.67770002083853,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ1",
+    "case": "old_room_after",
+    "scenario": "artwork_relocation",
+    "parameters": [
+      "R3",
+      720,
+      960
+    ],
+    "rows": [],
+    "elapsed_ms": 18.461700004991144,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ1",
+    "case": "new_room_after",
+    "scenario": "artwork_relocation",
+    "parameters": [
+      "R7",
+      720,
+      960
+    ],
+    "rows": [
+      {
+        "artwork": "P1",
+        "room": "R7",
+        "from": 720,
+        "to": 960
+      },
+      {
+        "artwork": "P7",
+        "room": "R7",
+        "from": 720,
+        "to": 960
+      }
+    ],
+    "elapsed_ms": 18.339799949899316,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ1",
+    "case": "old_room_boundary",
+    "scenario": "artwork_relocation",
+    "parameters": [
+      "R3",
+      720,
+      721
+    ],
+    "rows": [],
+    "elapsed_ms": 19.260099972598255,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ2",
+    "case": "relocation",
+    "scenario": "artwork_relocation",
+    "parameters": null,
+    "rows": [
+      {
+        "visitor": "V4",
+        "room": "R3",
+        "phase": "before",
+        "from": 690,
+        "to": 695
+      },
+      {
+        "visitor": "V5",
+        "room": "R7",
+        "phase": "after",
+        "from": 740,
+        "to": 745
+      }
+    ],
+    "elapsed_ms": 38.995200011413544,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ3",
+    "case": "during",
+    "scenario": "room_closure",
+    "parameters": null,
+    "rows": [
+      {
+        "room": "R5",
+        "edge": null,
+        "source": null,
+        "target": null,
+        "from": 720,
+        "to": 840
+      },
+      {
+        "room": "R5",
+        "edge": "E45",
+        "source": "R5",
+        "target": "R4",
+        "from": 720,
+        "to": 840
+      }
+    ],
+    "elapsed_ms": 349.09260005224496,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ3",
+    "case": "reopened",
+    "scenario": "room_closure",
+    "parameters": [
+      840,
+      960
+    ],
+    "rows": [],
+    "elapsed_ms": 236.67610000120476,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ3",
+    "case": "baseline_closure",
+    "scenario": "baseline",
+    "parameters": [
+      660,
+      720
+    ],
+    "rows": [
+      {
+        "room": "R14",
+        "edge": null,
+        "source": null,
+        "target": null,
+        "from": 660,
+        "to": 720
+      },
+      {
+        "room": "R14",
+        "edge": "E36",
+        "source": "R14",
+        "target": "R13",
+        "from": 660,
+        "to": 720
+      },
+      {
+        "room": "R14",
+        "edge": "E37",
+        "source": "R14",
+        "target": "R10a",
+        "from": 660,
+        "to": 720
+      },
+      {
+        "room": "R14",
+        "edge": "E41",
+        "source": "R14",
+        "target": "R15",
+        "from": 660,
+        "to": 720
+      }
+    ],
+    "elapsed_ms": 139.42170003429055,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ4",
+    "case": "during",
+    "scenario": "room_closure",
+    "parameters": null,
+    "rows": [
+      {
+        "visitor": "V7",
+        "room": "R5",
+        "classification": "no_recorded_entry"
+      }
+    ],
+    "elapsed_ms": 228.36550005013123,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ4",
+    "case": "reopened",
+    "scenario": "room_closure",
+    "parameters": [
+      "R5",
+      840,
+      960
+    ],
+    "rows": [],
+    "elapsed_ms": 204.76669998606667,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ5",
+    "case": "during",
+    "scenario": "temporary_exhibition",
+    "parameters": null,
+    "rows": [
+      {
+        "visitor": "V10",
+        "exhibition": "E1",
+        "artwork": "P4",
+        "room": "R8"
+      },
+      {
+        "visitor": "V10",
+        "exhibition": "E1",
+        "artwork": "P5",
+        "room": "R8"
+      },
+      {
+        "visitor": "V10",
+        "exhibition": "E1",
+        "artwork": "P6",
+        "room": "R8"
+      }
+    ],
+    "elapsed_ms": 27.06269995542243,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ5",
+    "case": "before",
+    "scenario": "temporary_exhibition",
+    "parameters": [
+      "V9",
+      540,
+      960
+    ],
+    "rows": [],
+    "elapsed_ms": 31.24129999196157,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ5",
+    "case": "after",
+    "scenario": "temporary_exhibition",
+    "parameters": [
+      "V11",
+      540,
+      960
+    ],
+    "rows": [],
+    "elapsed_ms": 29.61109997704625,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ5",
+    "case": "end_boundary",
+    "scenario": "temporary_exhibition",
+    "parameters": [
+      "V10",
+      900,
+      901
+    ],
+    "rows": [],
+    "elapsed_ms": 29.3816999765113,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ6",
+    "case": "activation",
+    "scenario": "temporary_exhibition",
+    "parameters": null,
+    "rows": [
+      {
+        "change": "added",
+        "subject": "E1",
+        "relation": "hosted_in",
+        "object": "R8"
+      },
+      {
+        "change": "added",
+        "subject": "P4",
+        "relation": "displayed_in",
+        "object": "R8"
+      },
+      {
+        "change": "added",
+        "subject": "P4",
+        "relation": "part_of",
+        "object": "E1"
+      },
+      {
+        "change": "added",
+        "subject": "P5",
+        "relation": "displayed_in",
+        "object": "R8"
+      },
+      {
+        "change": "added",
+        "subject": "P5",
+        "relation": "part_of",
+        "object": "E1"
+      },
+      {
+        "change": "added",
+        "subject": "P6",
+        "relation": "part_of",
+        "object": "E1"
+      },
+      {
+        "change": "removed",
+        "subject": "P4",
+        "relation": "displayed_in",
+        "object": "R14"
+      },
+      {
+        "change": "removed",
+        "subject": "P5",
+        "relation": "displayed_in",
+        "object": "R9"
+      }
+    ],
+    "elapsed_ms": 339.6010000142269,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ6",
+    "case": "deactivation",
+    "scenario": "temporary_exhibition",
+    "parameters": [
+      899,
+      900
+    ],
+    "rows": [
+      {
+        "change": "added",
+        "subject": "P4",
+        "relation": "displayed_in",
+        "object": "R14"
+      },
+      {
+        "change": "added",
+        "subject": "P5",
+        "relation": "displayed_in",
+        "object": "R9"
+      },
+      {
+        "change": "removed",
+        "subject": "E1",
+        "relation": "hosted_in",
+        "object": "R8"
+      },
+      {
+        "change": "removed",
+        "subject": "P4",
+        "relation": "displayed_in",
+        "object": "R8"
+      },
+      {
+        "change": "removed",
+        "subject": "P4",
+        "relation": "part_of",
+        "object": "E1"
+      },
+      {
+        "change": "removed",
+        "subject": "P5",
+        "relation": "displayed_in",
+        "object": "R8"
+      },
+      {
+        "change": "removed",
+        "subject": "P5",
+        "relation": "part_of",
+        "object": "E1"
+      },
+      {
+        "change": "removed",
+        "subject": "P6",
+        "relation": "part_of",
+        "object": "E1"
+      }
+    ],
+    "elapsed_ms": 337.256700033322,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ6",
+    "case": "no_change",
+    "scenario": "temporary_exhibition",
+    "parameters": [
+      780,
+      781
+    ],
+    "rows": [],
+    "elapsed_ms": 352.02280001249164,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ6",
+    "case": "relocation",
+    "scenario": "artwork_relocation",
+    "parameters": [
+      719,
+      720
+    ],
+    "rows": [
+      {
+        "change": "added",
+        "subject": "P1",
+        "relation": "displayed_in",
+        "object": "R7"
+      },
+      {
+        "change": "added",
+        "subject": "R14",
+        "relation": "connected_to",
+        "object": "R10a"
+      },
+      {
+        "change": "added",
+        "subject": "R14",
+        "relation": "connected_to",
+        "object": "R13"
+      },
+      {
+        "change": "added",
+        "subject": "R14",
+        "relation": "connected_to",
+        "object": "R15"
+      },
+      {
+        "change": "removed",
+        "subject": "P1",
+        "relation": "displayed_in",
+        "object": "R3"
+      },
+      {
+        "change": "removed",
+        "subject": "R14",
+        "relation": "availability",
+        "object": "closed"
+      }
+    ],
+    "elapsed_ms": 336.2842000206001,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ6",
+    "case": "closure",
+    "scenario": "room_closure",
+    "parameters": [
+      719,
+      720
+    ],
+    "rows": [
+      {
+        "change": "added",
+        "subject": "R14",
+        "relation": "connected_to",
+        "object": "R10a"
+      },
+      {
+        "change": "added",
+        "subject": "R14",
+        "relation": "connected_to",
+        "object": "R13"
+      },
+      {
+        "change": "added",
+        "subject": "R14",
+        "relation": "connected_to",
+        "object": "R15"
+      },
+      {
+        "change": "added",
+        "subject": "R5",
+        "relation": "availability",
+        "object": "closed"
+      },
+      {
+        "change": "removed",
+        "subject": "R14",
+        "relation": "availability",
+        "object": "closed"
+      },
+      {
+        "change": "removed",
+        "subject": "R5",
+        "relation": "connected_to",
+        "object": "R4"
+      }
+    ],
+    "elapsed_ms": 346.9562999671325,
+    "status": "PASS",
+    "error": null
+  },
+  {
+    "cq": "CQ6",
+    "case": "reopening",
+    "scenario": "room_closure",
+    "parameters": [
+      839,
+      840
+    ],
+    "rows": [
+      {
+        "change": "added",
+        "subject": "R5",
+        "relation": "connected_to",
+        "object": "R4"
+      },
+      {
+        "change": "removed",
+        "subject": "R5",
+        "relation": "availability",
+        "object": "closed"
+      }
+    ],
+    "elapsed_ms": 446.27130002481863,
+    "status": "PASS",
+    "error": null
+  }
+]

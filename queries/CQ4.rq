@@ -1,0 +1,24 @@
+PREFIX dmkg: <https://w3id.org/dmkg-demo/vocab#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Classify recorded visits to the affected room or its one-hop neighborhood
+# during closure. Non-entry is not evidence of a causal behavioral response.
+SELECT ?visitor ?room (IF(MAX(?hit) = 1, "recorded_entry", "no_recorded_entry") AS ?classification)
+WHERE {
+  VALUES (?room ?a ?b) { ("R5" 720 840) } # @params
+  ?r dmkg:id ?room .
+  ?closure a dmkg:EffectiveFact ; rdf:subject ?r ;
+           rdf:predicate dmkg:availability ; rdf:object dmkg:closed ;
+           dmkg:startMinute ?cs ; dmkg:endMinute ?ce .
+  ?presence a dmkg:EffectiveFact ; rdf:subject ?state ;
+            rdf:predicate dmkg:located_in ; rdf:object ?visited ;
+            dmkg:startMinute ?vs ; dmkg:endMinute ?ve .
+  ?state a dmkg:V_seq ; dmkg:dimension "mo" ; dmkg:visitorId ?visitor .
+  FILTER(?cs < ?b && ?a < ?ce && ?vs < ?b && ?a < ?ve && ?vs < ?ce && ?cs < ?ve)
+  FILTER(?visited = ?r || EXISTS {
+    ?edge a dmkg:StoredEdge ; rdf:predicate dmkg:connected_to ;
+          rdf:subject ?src ; rdf:object ?dst .
+    FILTER((?src = ?r && ?dst = ?visited) || (?dst = ?r && ?src = ?visited))
+  })
+  BIND(IF(?visited = ?r, 1, 0) AS ?hit)
+} GROUP BY ?visitor ?room ORDER BY ?visitor

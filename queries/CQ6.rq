@@ -1,0 +1,22 @@
+PREFIX dmkg: <https://w3id.org/dmkg-demo/vocab#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Set difference between two museum configurations (not visitor histories).
+SELECT DISTINCT ?change ?subject ?relation ?object WHERE {
+  VALUES (?before ?after) { (779 780) } # @params
+  VALUES ?p { dmkg:displayed_in dmkg:connected_to dmkg:availability dmkg:hosted_in dmkg:part_of }
+  VALUES ?change { "removed" "added" }
+  BIND(IF(?change = "removed", ?before, ?after) AS ?t1)
+  BIND(IF(?change = "removed", ?after, ?before) AS ?t2)
+  ?fact a dmkg:EffectiveFact ; rdf:subject ?s ; rdf:predicate ?p ; rdf:object ?o ;
+        dmkg:startMinute ?fs ; dmkg:endMinute ?fe .
+  FILTER(?fs <= ?t1 && ?t1 < ?fe)
+  FILTER NOT EXISTS {
+    ?other a dmkg:EffectiveFact ; rdf:subject ?s ; rdf:predicate ?p ; rdf:object ?o ;
+           dmkg:startMinute ?os ; dmkg:endMinute ?oe .
+    FILTER(?os <= ?t2 && ?t2 < ?oe)
+  }
+  ?s dmkg:id ?subject . OPTIONAL { ?o dmkg:id ?objectId }
+  BIND(COALESCE(?objectId, STRAFTER(STR(?o), "#")) AS ?object)
+  BIND(STRAFTER(STR(?p), "#") AS ?relation)
+} ORDER BY ?change ?subject ?relation ?object

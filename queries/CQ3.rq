@@ -1,0 +1,29 @@
+PREFIX dmkg: <https://w3id.org/dmkg-demo/vocab#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Closed rooms and inaccessible incident navigation edges.
+# One room-only row plus one row per unavailable incident edge.
+SELECT DISTINCT ?room ?edge ?source ?target ?from ?to WHERE {
+  VALUES (?a ?b) { (720 840) } # @params
+  ?closure a dmkg:EffectiveFact ; rdf:subject ?r ;
+           rdf:predicate dmkg:availability ; rdf:object dmkg:closed ;
+           dmkg:startMinute ?s ; dmkg:endMinute ?e .
+  ?r dmkg:id ?room . FILTER(?s < ?b && ?a < ?e)
+  BIND(IF(?s > ?a, ?s, ?a) AS ?from)
+  BIND(IF(?e < ?b, ?e, ?b) AS ?to)
+  {
+    BIND("room" AS ?kind)
+  } UNION {
+    BIND("edge" AS ?kind)
+    ?edgeRecord a dmkg:StoredEdge ; dmkg:id ?edge ;
+                rdf:subject ?src ; rdf:predicate dmkg:connected_to ; rdf:object ?dst .
+    ?src dmkg:id ?source . ?dst dmkg:id ?target .
+  }
+  FILTER(?kind = "room" || (?src = ?r || ?dst = ?r))
+  FILTER(?kind = "room" || NOT EXISTS {
+    ?active a dmkg:EffectiveFact ; dmkg:sourceEdge ?edgeRecord ;
+            rdf:predicate dmkg:connected_to ;
+            dmkg:startMinute ?cs ; dmkg:endMinute ?ce .
+    FILTER(?cs < ?to && ?from < ?ce)
+  })
+} ORDER BY ?room ?edge ?from

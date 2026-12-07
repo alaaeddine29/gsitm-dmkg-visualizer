@@ -1,0 +1,9 @@
+change,subject,relation,object
+added,E1,hosted_in,R8
+added,P4,displayed_in,R8
+added,P4,part_of,E1
+added,P5,displayed_in,R8
+added,P5,part_of,E1
+added,P6,part_of,E1
+removed,P4,displayed_in,R14
+removed,P5,displayed_in,R9

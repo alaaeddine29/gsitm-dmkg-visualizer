@@ -1,0 +1,14 @@
+PREFIX dmkg: <https://w3id.org/dmkg-demo/vocab#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Cultural objects displayed in a room over an interval.
+SELECT DISTINCT ?artwork ?room ?from ?to WHERE {
+  VALUES (?room ?a ?b) { ("R3" 540 720) } # @params
+  ?f a dmkg:EffectiveFact ; rdf:subject ?p ;
+     rdf:predicate dmkg:displayed_in ; rdf:object ?r ;
+     dmkg:startMinute ?s ; dmkg:endMinute ?e .
+  ?p dmkg:id ?artwork . ?r dmkg:id ?room .
+  FILTER(?s < ?b && ?a < ?e)
+  BIND(IF(?s > ?a, ?s, ?a) AS ?from)
+  BIND(IF(?e < ?b, ?e, ?b) AS ?to)
+} ORDER BY ?artwork ?from ?to

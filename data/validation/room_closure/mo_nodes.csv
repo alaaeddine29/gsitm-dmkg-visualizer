@@ -1,0 +1,10 @@
+id,label,node_type,dimension,visitor_id,room_id,x,y,time_start,time_end
+VB6,V6,V_base,mo,V6,,0.405,0.515,,
+V6S1,V6S1,V_seq,mo,V6,R5,0.405,0.515,11:40,11:45
+V6S2,V6S2,V_seq,mo,V6,R4,0.465,0.515,11:45,11:50
+VB7,V7,V_base,mo,V7,,0.405,0.420,,
+V7S1,V7S1,V_seq,mo,V7,R3,0.405,0.420,12:30,12:35
+V7S2,V7S2,V_seq,mo,V7,R4,0.465,0.515,12:35,12:40
+VB8,V8,V_base,mo,V8,,0.405,0.515,,
+V8S1,V8S1,V_seq,mo,V8,R5,0.405,0.515,14:10,14:15
+V8S2,V8S2,V_seq,mo,V8,R4,0.465,0.515,14:15,14:20

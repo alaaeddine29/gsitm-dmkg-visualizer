@@ -1,0 +1,109 @@
+{
+  "synthetic": true,
+  "scenario_isolation": true,
+  "baseline_exclusions": [
+    "EC47",
+    "EC48",
+    "EC49",
+    "EC50",
+    "EC51"
+  ],
+  "cases": [
+    {
+      "scenario": "artwork_relocation",
+      "visitor": "V4",
+      "path": [
+        "R3",
+        "R4"
+      ],
+      "start": "11:30",
+      "end": "11:40",
+      "observed": [
+        "P1"
+      ]
+    },
+    {
+      "scenario": "artwork_relocation",
+      "visitor": "V5",
+      "path": [
+        "R8",
+        "R7"
+      ],
+      "start": "12:15",
+      "end": "12:25",
+      "observed": [
+        "P1"
+      ]
+    },
+    {
+      "scenario": "room_closure",
+      "visitor": "V6",
+      "path": [
+        "R5",
+        "R4"
+      ],
+      "start": "11:40",
+      "end": "11:50",
+      "observed": []
+    },
+    {
+      "scenario": "room_closure",
+      "visitor": "V7",
+      "path": [
+        "R3",
+        "R4"
+      ],
+      "start": "12:30",
+      "end": "12:40",
+      "observed": []
+    },
+    {
+      "scenario": "room_closure",
+      "visitor": "V8",
+      "path": [
+        "R5",
+        "R4"
+      ],
+      "start": "14:10",
+      "end": "14:20",
+      "observed": []
+    },
+    {
+      "scenario": "temporary_exhibition",
+      "visitor": "V9",
+      "path": [
+        "R8",
+        "R7"
+      ],
+      "start": "12:30",
+      "end": "12:40",
+      "observed": []
+    },
+    {
+      "scenario": "temporary_exhibition",
+      "visitor": "V10",
+      "path": [
+        "R8",
+        "R7"
+      ],
+      "start": "13:30",
+      "end": "13:40",
+      "observed": [
+        "P4",
+        "P5",
+        "P6"
+      ]
+    },
+    {
+      "scenario": "temporary_exhibition",
+      "visitor": "V11",
+      "path": [
+        "R8",
+        "R7"
+      ],
+      "start": "15:10",
+      "end": "15:20",
+      "observed": []
+    }
+  ]
+}

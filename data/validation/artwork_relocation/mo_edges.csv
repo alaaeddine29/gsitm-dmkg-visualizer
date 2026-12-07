@@ -1,0 +1,7 @@
+id,source,target,edge_type,relation
+VAL_V4_I1,V4S1,VB4,E_rel,InstanceOf
+VAL_V4_I2,V4S2,VB4,E_rel,InstanceOf
+VAL_V4_E1,V4S1,V4S2,E_evol,evolves_to
+VAL_V5_I1,V5S1,VB5,E_rel,InstanceOf
+VAL_V5_I2,V5S2,VB5,E_rel,InstanceOf
+VAL_V5_E1,V5S1,V5S2,E_evol,evolves_to

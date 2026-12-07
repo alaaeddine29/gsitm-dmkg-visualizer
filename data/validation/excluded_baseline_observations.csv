@@ -1,0 +1,6 @@
+id,source,target,edge_type,relation
+EC47,V2S3,P10,E_cross,observed
+EC48,V2S4,P11,E_cross,observed
+EC49,V3S1,P24,E_cross,observed
+EC50,V3S2,P28,E_cross,observed
+EC51,V3S3,P27,E_cross,observed

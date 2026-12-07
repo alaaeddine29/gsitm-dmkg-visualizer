@@ -1,0 +1,40 @@
+@prefix dmkg: <https://w3id.org/dmkg-demo/vocab#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+
+<https://w3id.org/dmkg-demo/vocab> a owl:Ontology ;
+  rdfs:comment "Provisional application vocabulary; namespace is not claimed to be registered. No claim of full CIDOC CRM or IndoorGML conformance." .
+dmkg:Node a owl:Class .
+dmkg:V_base a owl:Class ; rdfs:subClassOf dmkg:Node .
+dmkg:V_seq a owl:Class ; rdfs:subClassOf dmkg:Node .
+dmkg:V_diff a owl:Class ; rdfs:subClassOf dmkg:Node .
+dmkg:StoredEdge a owl:Class ; rdfs:subClassOf rdf:Statement .
+dmkg:EffectiveFact a owl:Class ; rdfs:subClassOf rdf:Statement ;
+  rdfs:comment "Derived scenario-specific fact, valid over a half-open interval. Distinct from stored graph edges." .
+dmkg:validDuring a owl:ObjectProperty ; rdfs:range time:ProperInterval ; rdfs:subPropertyOf time:hasTime .
+dmkg:startMinute a owl:DatatypeProperty ; rdfs:range xsd:integer .
+dmkg:endMinute a owl:DatatypeProperty ; rdfs:range xsd:integer .
+dmkg:id a owl:DatatypeProperty ; rdfs:range xsd:string .
+dmkg:dimension a owl:DatatypeProperty .
+dmkg:edgeType a owl:DatatypeProperty .
+dmkg:visitorId a owl:DatatypeProperty .
+dmkg:entity a owl:ObjectProperty .
+dmkg:room a owl:ObjectProperty .
+dmkg:status a owl:DatatypeProperty .
+dmkg:sourceEdge a owl:ObjectProperty .
+dmkg:located_in a rdf:Property .
+dmkg:displayed_in a rdf:Property .
+dmkg:connected_to a rdf:Property .
+dmkg:temporarily_closed a rdf:Property .
+dmkg:observed a rdf:Property .
+dmkg:part_of a rdf:Property .
+dmkg:hosted_in a rdf:Property .
+dmkg:InstanceOf a rdf:Property .
+dmkg:evolves_to a rdf:Property .
+dmkg:records a rdf:Property .
+dmkg:availability a rdf:Property .
+dmkg:closed a dmkg:RoomStatus .
+dmkg:minuteOfDemoDay a time:TRS ; rdfs:comment "Numeric minutes since midnight of the synthetic demonstration day; no real date is asserted." .

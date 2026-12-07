@@ -1,0 +1,10 @@
+id,source,target,edge_type,relation
+VAL_V9_L1,V9S1,R8,E_cross,located_in
+VAL_V9_L2,V9S2,R7,E_cross,located_in
+VAL_V10_L1,V10S1,R8,E_cross,located_in
+VAL_V10_O1,V10S1,P4,E_cross,observed
+VAL_V10_O2,V10S1,P5,E_cross,observed
+VAL_V10_O3,V10S1,P6,E_cross,observed
+VAL_V10_L2,V10S2,R7,E_cross,located_in
+VAL_V11_L1,V11S1,R8,E_cross,located_in
+VAL_V11_L2,V11S2,R7,E_cross,located_in

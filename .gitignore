@@ -20,3 +20,14 @@ desktop.ini
 
 # macOS
 .DS_Store
+
+
+# Development and diagnostic scripts
+/scripts/inspect_dataset.py
+/scripts/validate_dataset.py
+/scripts/audit_operational_graph.py
+/scripts/prepare_trajectory_validation.py
+/scripts/benchmark_sparql.py
+
+# Automatically generated query variants
+/results/sparql/*.rq

@@ -1,0 +1,3 @@
+change,subject,relation,object
+added,R5,connected_to,R4
+removed,R5,availability,closed

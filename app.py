@@ -57,6 +57,17 @@ for df in [
 ]:
     df.columns = df.columns.str.strip()
 
+# Normalize legacy visitor identity edges at load time, without changing CSVs.
+mo_node_types = mo_nodes.set_index("id")["node_type"].to_dict()
+reverse_instance = (
+    mo_edges["relation"].str.lower().eq("instanceof")
+    & mo_edges["source"].map(mo_node_types).eq("V_base")
+    & mo_edges["target"].map(mo_node_types).eq("V_seq")
+)
+mo_edges.loc[reverse_instance, ["source", "target"]] = (
+    mo_edges.loc[reverse_instance, ["target", "source"]].to_numpy()
+)
+
 
 # =========================================================
 # NORMALIZED COORDINATES -> PIXELS
@@ -1071,6 +1082,129 @@ def minutes_to_time(value):
 
 
 # =========================================================
+# SHARED TEMPORAL FILTERS FOR BASELINE UPDATES
+# =========================================================
+
+def active_baseline_differentials(selected_time):
+    start = diff_nodes["time_start"].apply(time_to_minutes)
+    end = diff_nodes["time_end"].apply(time_to_minutes)
+    return diff_nodes[(start <= selected_time) & (selected_time < end)].copy()
+
+
+def baseline_closed_rooms(selected_time):
+    active_ids = set(active_baseline_differentials(selected_time)["id"].astype(str))
+    rooms = set()
+    for _, edge in diff_edges.iterrows():
+        if str(edge["relation"]).lower() != "temporarily_closed":
+            continue
+        source, target = str(edge["source"]), str(edge["target"])
+        if source in active_ids and target in spatial_lookup.index:
+            rooms.add(target)
+        elif target in active_ids and source in spatial_lookup.index:
+            rooms.add(source)
+    return rooms
+
+
+def exhibition_pois(rows):
+    return {poi.strip() for value in rows["poi_ids"]
+            for poi in str(value).split(";") if poi.strip()}
+
+
+# =========================================================
+# SCENARIO-SCOPED VISITOR DATA
+# =========================================================
+
+VALIDATION_DIR = Path(__file__).resolve().parent / "data" / "validation"
+
+
+def effective_artwork_rooms(scenario, artwork, minute):
+    """Effective locations, evaluated in the selected scenario only.
+
+    Relocation replaces the baseline throughout its scenario; outside the
+    declared states the artwork location is unknown. Exhibition temporarily
+    overrides baseline locations, which are restored outside its interval.
+    """
+    artwork = str(artwork)
+    if scenario == "artwork_relocation":
+        rows = artwork_relocation[artwork_relocation["entity"] == artwork]
+        if not rows.empty:
+            active = rows[(rows["start_min"] <= minute) & (minute < rows["end_min"])]
+            return set(active["room"].astype(str))
+    if scenario == "temporary_exhibition":
+        rooms = set()
+        for _, row in active_temporary_exhibition_rows(minute).iterrows():
+            if artwork in {p.strip() for p in str(row["poi_ids"]).split(";")}:
+                rooms.add(str(row["room"]))
+        if rooms:
+            return rooms
+    return set(cross_edges.loc[
+        (cross_edges["source"].astype(str) == artwork)
+        & cross_edges["relation"].isin(["located_in", "displayed_in"]), "target"
+    ].astype(str))
+
+
+def observation_is_valid(scenario, state, artwork):
+    """Controlled-fixture policy: co-location over the entire state interval.
+
+    A missing or partially supported annotation is not evidence that the visitor
+    did not observe the object. This conservative policy does not infer gaze.
+    """
+    start = time_to_minutes(state.get("time_start"))
+    end = time_to_minutes(state.get("time_end"))
+    if start is None or end is None or start >= end:
+        return False
+    cuts = {start}
+    events = (artwork_relocation if scenario == "artwork_relocation" else
+              temporary_exhibition if scenario == "temporary_exhibition" else None)
+    if events is not None:
+        for column in ("start_min", "end_min"):
+            cuts.update(int(t) for t in events[column] if start < int(t) < end)
+    room = str(state.get("room_id"))
+    return all(room in effective_artwork_rooms(scenario, artwork, t) for t in cuts)
+
+
+def scenario_visitor_data(scenario):
+    """Return independent node/edge tables; never mutate the baseline.
+
+    Only the fixtures of the requested scenario are included. Historical
+    observation annotations are validated against the museum configuration
+    at observation time, not the current slider time.
+    """
+    nodes, edges, cross = mo_nodes.copy(), mo_edges.copy(), cross_edges.copy()
+    if scenario != "baseline":
+        if scenario not in {"artwork_relocation", "room_closure", "temporary_exhibition"}:
+            raise ValueError(f"Unknown scenario: {scenario}")
+        folder = VALIDATION_DIR / scenario
+        extra_nodes = pd.read_csv(folder / "mo_nodes.csv")
+        extra_edges = pd.read_csv(folder / "mo_edges.csv")
+        extra_cross = pd.read_csv(folder / "cross_edges.csv")
+        for frame in (extra_nodes, extra_edges, extra_cross):
+            frame.columns = frame.columns.str.strip()
+        # Display offsets only: the source CSV coordinates are unchanged.
+        offsets = {v: i for i, v in enumerate(sorted(extra_nodes["visitor_id"].unique()))}
+        extra_nodes["plot_x"] = extra_nodes["x"] * width + (extra_nodes["visitor_id"].map(offsets) + 1) * 22
+        extra_nodes["plot_y"] = extra_nodes["y"] * height - extra_nodes["node_type"].map({"V_base": 24, "V_seq": 12})
+        nodes = pd.concat([nodes, extra_nodes], ignore_index=True)
+        edges = pd.concat([edges, extra_edges], ignore_index=True)
+        cross = pd.concat([cross, extra_cross], ignore_index=True)
+    for name, frame in (("visitor nodes", nodes), ("visitor edges", edges), ("cross edges", cross)):
+        if frame["id"].duplicated().any():
+            raise ValueError(f"Duplicate IDs in {scenario}: {name}")
+    lookup = nodes.set_index("id")
+    keep = []
+    for _, edge in cross.iterrows():
+        if edge["relation"] != "observed":
+            keep.append(True)
+            continue
+        source, target = str(edge["source"]), str(edge["target"])
+        if source not in lookup.index or target not in poi_lookup.index:
+            raise ValueError(f"Unresolved observation: {edge['id']}")
+        keep.append(observation_is_valid(scenario, lookup.loc[source], target))
+    cross = cross.loc[keep].copy()
+    return nodes, edges, cross
+
+
+# =========================================================
 # BUILD FIGURE
 # =========================================================
 
@@ -1090,6 +1224,25 @@ def build_figure(
     selected_time = int(float(selected_time))
     time_mode = time_mode or "all"
     selected_scenario = selected_scenario or "baseline"
+
+    mo_nodes, mo_edges, cross_edges = scenario_visitor_data(selected_scenario)
+    mo_lookup = mo_nodes.set_index("id")
+
+    # Museum state uses half-open validity; visitor history remains cumulative.
+    visible_baseline_diff = (active_baseline_differentials(selected_time)
+                             if time_mode == "history" else diff_nodes.copy())
+    visible_baseline_diff = visible_baseline_diff[
+        visible_baseline_diff["dimension"].isin(selected_dimensions)
+    ]
+    if "V_diff" not in selected_node_types:
+        visible_baseline_diff = visible_baseline_diff.iloc[0:0]
+    visible_baseline_diff_ids = set(visible_baseline_diff["id"].astype(str))
+
+    overridden_exhibition_pois = set()
+    if selected_scenario == "temporary_exhibition":
+        exhibition_rows = (active_temporary_exhibition_rows(selected_time)
+                           if time_mode == "history" else temporary_exhibition)
+        overridden_exhibition_pois = exhibition_pois(exhibition_rows)
 
     fig = go.Figure()
 
@@ -1207,16 +1360,15 @@ def build_figure(
 
         if "E_rel" in selected_relations:
 
-            active_closed_rooms = set()
+            active_closed_rooms = (baseline_closed_rooms(selected_time)
+                                   if time_mode == "history" else set())
 
             if (
                 selected_scenario == "room_closure"
                 and time_mode == "history"
             ):
-                active_closed_rooms = set(
-                    active_room_closure_rows(
-                        selected_time
-                    )["entity"].astype(str)
+                active_closed_rooms.update(
+                    active_room_closure_rows(selected_time)["entity"].astype(str)
                 )
 
             for _, edge in spatial_edges.iterrows():
@@ -1939,7 +2091,7 @@ def build_figure(
 
         # E_rel inside the POI dimension:
         # E1S1 -> E1 (InstanceOf)
-        # P4/P5/P6 -> E1S1 (part_of)
+        # P4/P5/P6 -> E1 (temporally qualified part_of)
         if (
             "poi" in selected_dimensions
             and "E_rel" in selected_relations
@@ -1949,6 +2101,11 @@ def build_figure(
             for _, edge in (
                 temporary_exhibition_rel_edges.iterrows()
             ):
+                if time_mode == "history" and not interval_is_active(
+                    time_to_minutes(edge["time_start"]),
+                    time_to_minutes(edge["time_end"]), selected_time
+                ):
+                    continue
 
                 source = str(edge["source"])
                 target = str(edge["target"])
@@ -2008,6 +2165,11 @@ def build_figure(
             for _, edge in (
                 temporary_exhibition_cross_edges.iterrows()
             ):
+                if time_mode == "history" and not interval_is_active(
+                    time_to_minutes(edge["time_start"]),
+                    time_to_minutes(edge["time_end"]), selected_time
+                ):
+                    continue
 
                 source = str(edge["source"])
                 target = str(edge["target"])
@@ -2379,12 +2541,12 @@ def build_figure(
 
     if "V_diff" in selected_node_types:
 
-        if not diff_nodes.empty:
+        if not visible_baseline_diff.empty:
 
             fig.add_trace(
                 go.Scatter(
-                    x=diff_nodes["plot_x"],
-                    y=diff_nodes["plot_y"],
+                    x=visible_baseline_diff["plot_x"],
+                    y=visible_baseline_diff["plot_y"],
 
                     mode="markers+text",
 
@@ -2398,7 +2560,7 @@ def build_figure(
                         )
                     ),
 
-                    text=diff_nodes["label"],
+                    text=visible_baseline_diff["label"],
 
                     textposition="top center",
 
@@ -2409,7 +2571,7 @@ def build_figure(
 
                     name="V_diff",
 
-                    customdata=diff_nodes[
+                    customdata=visible_baseline_diff[
                         [
                             "id",
                             "label",
@@ -2434,12 +2596,15 @@ def build_figure(
     # DIFFERENTIAL EDGES — E_diff
     # =====================================================
 
-    if "E_diff" in selected_relations:
+    if "E_diff" in selected_relations and "V_diff" in selected_node_types:
 
         for _, edge in diff_edges.iterrows():
 
             source = str(edge["source"]).strip()
             target = str(edge["target"]).strip()
+
+            if not ({source, target} & visible_baseline_diff_ids):
+                continue
 
             source_node = None
             target_node = None
@@ -2485,6 +2650,10 @@ def build_figure(
 
             if source_node is None or target_node is None:
                 continue
+            if any(str(n["dimension"]) not in selected_dimensions
+                   or str(n["node_type"]) not in selected_node_types
+                   for n in (source_node, target_node)):
+                continue
 
             # ---------------------------------------------
             # DRAW E_diff IN RED
@@ -2524,15 +2693,17 @@ def build_figure(
             # P1S1 -> R3 and P1S2 -> R7.
             if (
                 selected_scenario == "artwork_relocation"
-                and source == "P1"
+                and source in set(artwork_relocation["entity"].astype(str))
                 and target in spatial_lookup.index
+                and str(edge["relation"]) in {"located_in", "displayed_in"}
             ):
                 continue
 
             if (
                 selected_scenario == "temporary_exhibition"
-                and source in {"P4", "P5", "P6"}
+                and source in overridden_exhibition_pois
                 and target in spatial_lookup.index
+                and str(edge["relation"]) in {"located_in", "displayed_in"}
             ):
                 continue
 
@@ -2764,12 +2935,13 @@ def _node_interval_minutes(row):
     return start, end
 
 
-def visitor_states_in_room(room_id, selected_time=None):
+def visitor_states_in_room(room_id, selected_time=None, nodes=None):
     """Synthetic visitor V_seq observations associated with one room."""
-    rows = mo_nodes[
-        (mo_nodes["node_type"] == "V_seq")
+    nodes = mo_nodes if nodes is None else nodes
+    rows = nodes[
+        (nodes["node_type"] == "V_seq")
         &
-        (mo_nodes["room_id"].astype(str) == str(room_id))
+        (nodes["room_id"].astype(str) == str(room_id))
     ].copy()
 
     if rows.empty:
@@ -2788,9 +2960,9 @@ def visitor_states_in_room(room_id, selected_time=None):
     return rows
 
 
-def visitor_states_overlapping_room_interval(room_id, interval_start, interval_end):
+def visitor_states_overlapping_room_interval(room_id, interval_start, interval_end, nodes=None):
     """Return visitor V_seq observations in room_id overlapping [interval_start, interval_end)."""
-    rows = visitor_states_in_room(room_id)
+    rows = visitor_states_in_room(room_id, nodes=nodes)
     if rows.empty:
         return rows
 
@@ -2806,9 +2978,10 @@ def visitor_states_overlapping_room_interval(room_id, interval_start, interval_e
     return rows[mask].copy()
 
 
-def visitor_states_overlapping_interval(interval_start, interval_end):
+def visitor_states_overlapping_interval(interval_start, interval_end, nodes=None):
     """Return all visitor V_seq observations overlapping [interval_start, interval_end)."""
-    rows = mo_nodes[mo_nodes["node_type"] == "V_seq"].copy()
+    nodes = mo_nodes if nodes is None else nodes
+    rows = nodes[nodes["node_type"] == "V_seq"].copy()
     if rows.empty:
         return rows
 
@@ -2834,6 +3007,7 @@ def build_validation_content(selected_scenario, selected_time, time_mode):
     """
 
     t = minutes_to_time(selected_time)
+    visitor_nodes, _, visitor_cross = scenario_visitor_data(selected_scenario or "baseline")
 
     validation_note = html.Div(
         [
@@ -2909,6 +3083,7 @@ def build_validation_content(selected_scenario, selected_time, time_mode):
                 arow["room_id"],
                 int(arow["start_min"]),
                 int(arow["end_min"]),
+                nodes=visitor_nodes,
             )
             for _, s in rows.iterrows():
                 visitor_hits.append(
@@ -2959,16 +3134,25 @@ def build_validation_content(selected_scenario, selected_time, time_mode):
                 invalid_edges.append(f"{e['id']} ({s}–{tg})")
 
         impacted_visitor_states = []
-        for _, crow in active.iterrows():
-            c_start = int(crow["start_min"])
-            c_end = int(crow["end_min"])
+        nearby_without_entry = []
+        for _, crow in room_closure.iterrows():
+            c_start, c_end = int(crow["start_min"]), int(crow["end_min"])
             room_id = str(crow["entity"])
-            rows = visitor_states_overlapping_room_interval(room_id, c_start, c_end)
-            for _, s in rows.iterrows():
-                impacted_visitor_states.append(
-                    f"{s['visitor_id']}:{s['id']} overlaps {room_id} closure "
-                    f"[{crow['time_start']}, {crow['time_end']})"
-                )
+            rows = visitor_states_overlapping_room_interval(
+                room_id, c_start, c_end, nodes=visitor_nodes)
+            entering = set(rows["visitor_id"].astype(str))
+            impacted_visitor_states.extend(
+                f"{r['visitor_id']}:{r['id']} in {room_id}" for _, r in rows.iterrows())
+            neighbors = set()
+            for _, edge in spatial_edges.iterrows():
+                if edge["relation"] == "connected_to":
+                    if str(edge["source"]) == room_id:
+                        neighbors.add(str(edge["target"]))
+                    if str(edge["target"]) == room_id:
+                        neighbors.add(str(edge["source"]))
+            nearby = visitor_states_overlapping_interval(c_start, c_end, nodes=visitor_nodes)
+            nearby_ids = set(nearby.loc[nearby["room_id"].astype(str).isin(neighbors), "visitor_id"].astype(str))
+            nearby_without_entry.extend(sorted(nearby_ids - entering))
 
         cq3 = (
             ", ".join(invalid_edges)
@@ -2976,9 +3160,11 @@ def build_validation_content(selected_scenario, selected_time, time_mode):
             else "No connectivity relation is invalidated at the selected time."
         )
         cq4 = (
-            ", ".join(impacted_visitor_states)
-            if impacted_visitor_states
-            else "No synthetic visitor trajectory observation overlaps the active closure interval in the affected room."
+            "Recorded states in the closed room: "
+            + (", ".join(impacted_visitor_states) or "none")
+            + "; visitors recorded in adjacent rooms without a state in the closed room: "
+            + (", ".join(sorted(set(nearby_without_entry))) or "none")
+            + ". This does not establish a causal effect of the closure."
         )
 
         return [
@@ -3016,21 +3202,21 @@ def build_validation_content(selected_scenario, selected_time, time_mode):
                 f"during [{row['time_start']}, {row['time_end']})."
             )
 
-            visitors = visitor_states_overlapping_interval(
-                int(row["start_min"]),
-                int(row["end_min"]),
-            )
-            if visitors.empty:
-                overlap_text = "No synthetic visitor trajectory overlaps this exhibition interval."
-            else:
-                overlap_text = ", ".join(
-                    f"{s['visitor_id']}:{s['id']}"
-                    for _, s in visitors.iterrows()
-                )
-
+            visitors = visitor_states_overlapping_room_interval(
+                row["room"], int(row["start_min"]), int(row["end_min"]), nodes=visitor_nodes)
+            state_ids = set(visitors["id"].astype(str))
+            obs = visitor_cross[
+                (visitor_cross["relation"] == "observed")
+                & visitor_cross["source"].astype(str).isin(state_ids)
+                & visitor_cross["target"].astype(str).isin(pois)
+            ]
+            overlap_text = ", ".join(f"{r['visitor_id']}:{r['id']}" for _, r in visitors.iterrows()) or "none"
+            observed_text = ", ".join(f"{r['source']} -> {r['target']}" for _, r in obs.iterrows()) or "none"
             cq5 = (
                 f"{row['exhibition']} and POIs {', '.join(pois)} are active in {row['room']} "
-                f"during [{row['time_start']}, {row['time_end']}); {overlap_text}"
+                f"during [{row['time_start']}, {row['time_end']}); "
+                f"recorded states in the exhibition room: {overlap_text}; "
+                f"synthetic observation annotations: {observed_text}."
             )
             cq6 = (
                 f"Compared with the baseline, the valid configuration adds state {row['state']}, "

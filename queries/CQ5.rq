@@ -1,0 +1,19 @@
+PREFIX dmkg: <https://w3id.org/dmkg-demo/vocab#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Exhibition and member POIs active during the visitor's trajectory.
+# Temporal overlap alone does not establish an encounter or visual attention.
+SELECT DISTINCT ?visitor ?exhibition ?artwork ?room WHERE {
+  VALUES (?visitor ?a ?b) { ("V10" 540 960) } # @params
+  ?visit a dmkg:V_seq ; dmkg:dimension "mo" ; dmkg:visitorId ?visitor ;
+         dmkg:startMinute ?vs ; dmkg:endMinute ?ve .
+  ?host a dmkg:EffectiveFact ; rdf:subject ?ex ;
+        rdf:predicate dmkg:hosted_in ; rdf:object ?r ;
+        dmkg:startMinute ?hs ; dmkg:endMinute ?he .
+  ?member a dmkg:EffectiveFact ; rdf:subject ?p ;
+          rdf:predicate dmkg:part_of ; rdf:object ?ex ;
+          dmkg:startMinute ?ms ; dmkg:endMinute ?me .
+  ?ex dmkg:id ?exhibition . ?p dmkg:id ?artwork . ?r dmkg:id ?room .
+  FILTER(?vs < ?b && ?a < ?ve && ?hs < ?b && ?a < ?he && ?ms < ?b && ?a < ?me &&
+         ?vs < ?he && ?hs < ?ve && ?vs < ?me && ?ms < ?ve && ?hs < ?me && ?ms < ?he)
+} ORDER BY ?visitor ?exhibition ?artwork ?room

@@ -1,769 +1,206 @@
 # G-SITM Dynamic Museum Knowledge Graph Visualizer
 
-An interactive proof-of-concept demonstrator for representing and exploring **Dynamic Museum Knowledge Graphs (DMKGs)** using **G-SITM**.
+A research proof of concept for representing, visualizing, and querying **Dynamic Museum Knowledge Graphs (DMKGs)** using the Graph-based Semantic Indoor Trajectory Model (G-SITM).
 
-The application integrates indoor museum spaces, cultural heritage Points of Interest (POIs), synthetic visitor trajectories, and controlled dynamic scenarios within a unified graph representation. It is designed to support the **representational validation of G-SITM** through temporal reconstruction and competency questions.
+The prototype integrates indoor spaces, cultural heritage Points of Interest (POIs), visitor trajectories, and evolving museum configurations. It combines an interactive Dash visualizer with an RDF export and executable SPARQL competency questions.
 
-> **Research scope:** The current prototype evaluates the representational capacity of G-SITM. The dynamic scenarios and visitor trajectories are controlled/synthetic proof-of-concept data. They must not be interpreted as historical events at the museum or as empirical observations of visitor behavior. The prototype does not evaluate scalability, runtime performance, storage efficiency, or predictive accuracy.
+> **Research scope:** The National Archaeological Museum of Athens serves as the museum case study. The visitor trajectories and dynamic events are synthetic, controlled validation cases, not historical events or empirical measurements of visitor behavior.
 
----
+## 1. Representation model
 
-## 1. Overview
+The prototype instantiates three dimensions: spatial entities and connectivity (`D_space`), cultural heritage POIs and semantic relations (`D_poi`), and moving objects (`D_MO`). Cross-dimensional relations connect these dimensions.
 
-Museums are dynamic indoor environments in which artworks may be relocated, rooms may become temporarily inaccessible, temporary exhibitions may be installed, and visitors move through configurations that evolve over time.
+| Node type | Role |
+|---|---|
+| `V_base` | Persistent entity identity (room, artwork, visitor, exhibition) |
+| `V_seq` | Temporally ordered state or observation |
+| `V_diff` | Localized differential update, such as a temporary closure |
 
-This demonstrator represents these heterogeneous elements within a common graph and allows the user to explore either the complete temporal representation or the museum configuration reconstructed at a selected time.
-
-The current proof of concept is instantiated using the **National Archaeological Museum of Athens** as a museum case study and integrates:
-
-- indoor spaces and connectivity;
-- cultural heritage POIs and semantic relations;
-- synthetic visitor trajectories;
-- cross-dimensional relations;
-- temporally valid museum changes;
-- competency-question-based validation.
-
----
-
-## 2. G-SITM Representation
-
-The demonstrator follows the G-SITM distinction between persistent entities, temporal states, and localized updates.
-
-### Node Types
-
-| Type | Meaning | Example |
-|---|---|---|
-| `V_base` | Persistent identity of an entity | Room, artwork, visitor, exhibition |
-| `V_seq` | Temporally ordered state or observation | Artwork location state, visitor observation, active exhibition state |
-| `V_diff` | Localized differential update | Temporary room closure |
-
-### Edge Types
-
-| Type | Meaning | Example |
+| Edge type | Role | Examples |
 |---|---|---|
 | `E_rel` | Structural or semantic relation | `connected_to`, `InstanceOf`, `part_of` |
-| `E_cross` | Relation across dimensions | `displayed_in`, `located_in` |
-| `E_evol` | Temporal continuity or genealogical evolution between sequential states | `evolves_to` |
-| `E_diff` | Directed relation from an affected sequential state to a differential update | `records` |
+| `E_cross` | Cross-dimensional relation | `located_in`, `displayed_in`, `observed` |
+| `E_evol` | Evolution between sequential states | `evolves_to` |
+| `E_diff` | Association with a differential update | `records` |
 
-The visualizer follows a consistent graphical convention:
+Museum states and effective relations use half-open validity intervals `[start, end)`: a fact is valid at time `t` when `start <= t < end`. The visualizer distinguishes the valid museum configuration at `t` from the cumulative visitor trajectory history up to `t`.
 
-- `V_base`: yellow nodes;
-- `V_seq`: blue nodes;
-- `V_diff`: violet nodes;
-- `E_evol`: green directed edges;
-- `E_diff`: red directed edges.
+## 2. Controlled scenarios
 
----
+Each scenario extends the same baseline independently. Scenario-specific visitor fixtures are isolated from the other configurations.
 
-## 3. Museum Dimensions
+| Scenario | Temporal configuration | Mechanism |
+|---|---|---|
+| Artwork relocation | P1 in R3 from 09:00 to 12:00, then R7 from 12:00 to 16:00 | Persistent identity, successive states and temporal location |
+| Temporary room closure | R5 closed during [12:00, 14:00) | Localized update and temporary removal of incident navigation relations |
+| Temporary exhibition | E1 hosted in R8 during [13:00, 15:00), with P4, P5 and P6 | Temporary exhibition membership and display locations |
 
-The current prototype explicitly instantiates three principal dimensions.
+The baseline also contains a controlled closure of R14 during [11:00, 12:00). It remains part of each scenario configuration. At the end of a closure, the affected connectivity is restored; at the end of the temporary exhibition, the original POI locations are restored. No location for P1 outside its declared relocation window is inferred by that scenario.
 
-### Spatial Dimension (`D_space`)
+Eight additional deterministic visitor fixtures (V4–V11) provide positive and negative cases around the controlled events. Five inconsistent synthetic observation annotations were removed from the original baseline. The exclusions and fixture definitions are documented in `data/validation/`.
 
-Represents museum rooms and their indoor connectivity.
+## 3. Installation and use
 
-Example:
-
-```text
-R8 --connected_to--> R7
-```
-
-Rooms are represented as persistent spatial entities.
-
-### POI Dimension (`D_poi`)
-
-Represents cultural heritage objects and semantic relations between them.
-
-Examples of semantic relations include:
-
-```text
-same_artifact_class_as
-same_material_as
-```
-
-POIs are connected to museum spaces through cross-dimensional relations such as:
-
-```text
-P1 --displayed_in--> R12
-```
-
-### Moving Object Dimension (`D_MO`)
-
-Represents museum visitors as persistent moving objects and their successive observations as temporal nodes.
-
-For example:
-
-```text
-                 Visitor 1
-                  V_base
-                    |
-              InstanceOf
-                    |
-                   V1S1
-                    |
-                 E_evol
-                    v
-                   V1S2
-                    |
-                 E_evol
-                    v
-                   V1S3
-                    |
-                 E_evol
-                    v
-                   V1S4
-```
-
-Each `V_seq` observation can additionally be connected to the corresponding museum room through an `E_cross` relation.
-
----
-
-## 4. Temporal Semantics
-
-The application intentionally distinguishes two temporal visualization semantics.
-
-### 4.1 Museum Configuration
-
-Dynamic museum states and relations follow half-open interval validity:
-
-```text
-time_start <= T < time_end
-```
-
-A state or relation is therefore part of the reconstructed museum configuration only when it is valid at the selected time `T`.
-
-Formally:
-
-```text
-valid(x, T) iff time_start(x) <= T < time_end(x)
-```
-
-This mechanism is used for:
-
-- artwork relocation;
-- temporary room closure;
-- temporary exhibitions;
-- other temporally qualified museum relations.
-
-### 4.2 Visitor Trajectory History
-
-Visitor observations use cumulative trajectory history:
-
-```text
-time_start <= T
-```
-
-Selecting a time `T` therefore displays all visitor observations that have occurred up to `T`.
-
-This distinction is deliberate:
-
-- museum scenarios reconstruct the **configuration valid at time `T`**;
-- visitor visualization reconstructs the **trajectory history up to time `T`**.
-
-These two temporal semantics should not be conflated.
-
----
-
-## 5. Controlled Validation Scenarios
-
-Three controlled scenarios are currently implemented to evaluate different representational mechanisms of G-SITM.
-
-### Scenario 1 — Artwork Relocation
-
-A persistent artwork `P1` is represented through successive temporal location states:
-
-```text
-P1S1 --> R3    [09:00, 12:00)
-P1S2 --> R7    [12:00, 16:00)
-```
-
-The persistent identity is preserved:
-
-```text
-              P1
-            V_base
-           /      \
-   InstanceOf    InstanceOf
-       /            \
-    P1S1  ------->  P1S2
-    V_seq  E_evol   V_seq
-      |               |
- displayed_in     displayed_in
-      |               |
-      v               v
-     R3              R7
-```
-
-The scenario demonstrates:
-
-- persistent artwork identity;
-- successive temporal states;
-- temporal continuity through `E_evol`;
-- temporally qualified spatial relations through `E_cross`;
-- reconstruction of the artwork location at a selected time.
-
-Example temporal reconstruction:
-
-```text
-T = 11:00  ->  P1 is displayed in R3
-T = 13:00  ->  P1 is displayed in R7
-```
-
----
-
-## 6. Scenario 2 — Temporary Room Closure
-
-Room `R5` is temporarily closed during:
-
-```text
-[12:00, 14:00)
-```
-
-The room remains represented by its persistent node:
-
-```text
-R5 : V_base
-```
-
-The affected temporally valid room state is represented by:
-
-```text
-R5S1 : V_seq
-```
-
-The temporary closure is represented as an interval-based differential update:
-
-```text
-R5C1 : V_diff
-temporal extent = [12:00, 14:00)
-accessibility = closed
-```
-
-The affected sequential state records the differential update through a directed `E_diff` relation:
-
-```text
-R5S1 --records (E_diff)--> R5C1
-V_seq                      V_diff
-```
-
-Thus, `E_diff` follows the direction:
-
-```text
-V_seq --> V_diff
-```
-
-The temporal extent of the closure is carried by the differential node itself. The differential update is therefore associated with the temporally valid sequential state affected by the change without requiring the creation of a complete new sequential state.
-
-During:
-
-```text
-12:00 <= T < 14:00
-```
-
-room `R5` is considered temporarily inaccessible and connectivity relations providing access to the closed room are excluded from the valid selected-time configuration.
-
-After the interval ends, the temporary differential update is no longer active and the accessibility relations are restored according to the museum configuration valid after the event.
-
-The scenario demonstrates:
-
-- preservation of room identity;
-- representation of a localized interval-based temporary update;
-- temporal accessibility;
-- temporal validity of connectivity relations;
-- reconstruction of the valid indoor connectivity graph.
-
-Example:
-
-```text
-T = 11:30
-R5 accessible
-
-T = 13:00
-R5 temporarily closed
-
-T = 14:00
-R5 accessible again
-```
-
----
-
-## 7. Scenario 3 — Temporary Exhibition
-
-A temporary exhibition `E1` is active in room `R8` during:
-
-```text
-[13:00, 15:00)
-```
-
-The controlled POI set associated with the exhibition is:
-
-```text
-P4
-P5
-P6
-```
-
-The exhibition is represented through a persistent identity:
-
-```text
-E1 : V_base
-```
-
-and an active temporal state:
-
-```text
-E1S1 : V_seq
-```
-
-with:
-
-```text
-E1S1 --InstanceOf--> E1
-```
-
-The active exhibition state is associated with its hosting room:
-
-```text
-E1S1 --displayed_in--> R8
-```
-
-The POIs participate in the exhibition through:
-
-```text
-P4 --part_of--> E1S1
-P5 --part_of--> E1S1
-P6 --part_of--> E1S1
-```
-
-and are temporarily displayed in `R8`:
-
-```text
-P4 --displayed_in--> R8
-P5 --displayed_in--> R8
-P6 --displayed_in--> R8
-```
-
-These scenario-specific relations are temporally valid during:
-
-```text
-[13:00, 15:00)
-```
-
-The scenario demonstrates the representation of a temporary semantic and spatial museum configuration while preserving the persistent identities of the represented entities.
-
----
-
-## 8. Representational Validation
-
-The application contains a **Representational Validation** panel that dynamically reports the interpretation of the selected scenario and time.
-
-The validation follows the workflow:
-
-```text
-Controlled Scenario
-        |
-        v
-G-SITM Encoding
-        |
-        v
-Temporal Filtering
-        |
-        v
-Valid Graph Configuration
-        |
-        v
-Competency-Question Result
-```
-
-The objective is to determine whether G-SITM can represent and reconstruct representative museum dynamics while preserving entity identity, temporal validity, and semantic relationships.
-
-The prototype operationalizes the competency questions through scenario-specific temporal reconstruction and inspection of the graph elements required to answer them. It is not intended as a declarative graph-query engine or performance benchmark.
-
----
-
-## 9. Competency Questions
-
-The proof of concept considers the following competency questions.
-
-**CQ1.** Which cultural objects were displayed in a given room during a specified time interval?
-
-**CQ2.** Which visitor trajectories occurred in the previous and new locations of a relocated artwork?
-
-**CQ3.** Which rooms and connectivity relations were inaccessible during a specified interval?
-
-**CQ4.** Which trajectories crossed or avoided the affected area during a room closure?
-
-**CQ5.** Which temporary exhibitions and POIs were active during a visitor trajectory?
-
-**CQ6.** How did the valid museum configuration differ before and after a dynamic event?
-
-The questions are associated with the controlled scenarios as follows:
-
-| Scenario | Competency Questions |
-|---|---|
-| Artwork relocation | CQ1–CQ2 |
-| Temporary room closure | CQ3–CQ4 |
-| Temporary exhibition | CQ5–CQ6 |
-
-These questions require joint access to temporal, spatial, cultural heritage, and moving-object information.
-
----
-
-## 10. Project Structure
-
-The repository is organized as follows:
-
-```text
-G-SITM-Visualizer/
-|
-|-- app.py
-|-- README.md
-|-- requirements.txt
-|-- .gitignore
-|
-|-- assets/
-|   |
-|   `-- museum_plan.png
-|
-`-- data/
-    |
-    |-- spatial_nodes.csv
-    |-- spatial_edges.csv
-    |
-    |-- poi_nodes.csv
-    |-- poi_edges.csv
-    |
-    |-- mo_nodes.csv
-    |-- mo_edges.csv
-    |
-    |-- diff_nodes.csv
-    |-- diff_edges.csv
-    |
-    |-- cross_edges.csv
-    |
-    `-- scenarios/
-        |
-        |-- artwork_relocation.csv
-        |-- room_closure.csv
-        `-- temporary_exhibition.csv
-```
-
----
-
-## 11. Installation
-
-### Requirements
-
-- Python **3.10 or later** is recommended.
-- Dash 4.4.1
-- Plotly 7.0.0
-- pandas 3.0.5
-- Pillow 12.3.0
-
-Clone the repository:
+Clone the repository and select the revision branch:
 
 ```bash
-git clone <repository-url>
-cd G-SITM-Visualizer
-```
-
-Create a virtual environment:
-
-```bash
+git clone https://github.com/alaaeddine29/gsitm-dmkg-visualizer.git
+cd gsitm-dmkg-visualizer
+git checkout revision/mbd2026
 python -m venv .venv
 ```
 
-### Windows PowerShell
-
-Activate the environment with:
+Activate the virtual environment on Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-### Linux / macOS
+Or on Linux/macOS:
 
 ```bash
 source .venv/bin/activate
 ```
 
-Install the dependencies:
+Install the dependencies using a Python version compatible with `requirements.txt`:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
----
+The application uses Dash, Plotly, pandas, Pillow and RDFLib. The reported SPARQL validation was executed with RDFLib 7.6.0.
 
-## 12. Dependencies
-
-The minimal dependencies are:
-
-```text
-dash
-plotly
-pandas
-pillow
-```
-
-A corresponding `requirements.txt` can therefore contain:
-
-```text
-dash
-plotly
-pandas
-pillow
-```
-
-For a research release, dependency versions should eventually be pinned to the versions used for the final proof of concept.
-
----
-
-## 13. Running the Application
-
-From the repository root, run:
+### Interactive visualizer
 
 ```bash
 python app.py
 ```
 
-Dash will start the local development server.
+Open <http://127.0.0.1:8050/> (or the address printed in the terminal).
 
-Open the address displayed in the terminal, typically:
+Select a scenario, graph dimensions, node and relation types, and a temporal visualization mode:
+
+- **Show all temporal states:** explore the complete temporal representation.
+- **Selected-time reconstruction:** inspect the valid museum configuration and cumulative visitor history at a selected time.
+
+For example, select the room closure scenario and compare 11:30, 13:00 and 14:00 to inspect R5 before, during and after its closure.
+
+## 4. RDF and SPARQL representation
+
+The RDF exporter reuses the operational scenario data and temporal reconstruction functions of the visualizer. It distinguishes:
+
+- `dmkg:StoredEdge`: reified historical/source edge records, not unconditional RDF facts;
+- `dmkg:EffectiveFact`: derived, temporally qualified facts used for executable queries.
+
+Validity intervals use OWL-Time constructs and numeric positions in a synthetic day. The `dmkg:startMinute` and `dmkg:endMinute` properties mirror these positions for SPARQL filtering. Half-open validity is enforced by query filters, not entailed by OWL-Time itself. Effective museum facts are exported for the declared demonstration window `[09:00, 16:00)` (540 to 960 minutes since midnight).
+
+The vocabulary is defined in `ontology/dmkg.ttl`. Its namespace is provisional; the use of OWL-Time does not imply formal conformance to CIDOC CRM or IndoorGML.
+
+Each configuration is exported as an independent Turtle graph and as a separate named graph in `results/rdf/dmkg.trig`. The TriG dataset also includes the ontology in a separate named graph. Resource IRIs are scoped to scenarios; shared `dmkg:id` values identify corresponding source entities. Queries should target an individual scenario graph rather than the union of alternative configurations.
+
+## 5. Executable validation
+
+From the repository root, with the virtual environment activated, run:
+
+```bash
+python scripts/test_validation_integration.py
+python scripts/export_rdf.py
+python scripts/run_competency_questions.py
+```
+
+The first command checks scenario isolation, identity direction, observation consistency, rendering and baseline immutability. The second regenerates the RDF graphs and verifies serialization and record counts. The third executes the six competency questions, checks expected results and writes the result tables and JSON report.
+
+The scenario fixtures are already included. To regenerate them, optionally run `python scripts/build_validation_trajectories.py` before the three validation commands. This is not required for normal use; the released baseline is already cleaned. The generator's `--apply-baseline-cleanup` option is intended for the original uncorrected baseline, not a required installation step.
+
+### Competency questions
+
+| Query | Competency question | Default scenario |
+|---|---|---|
+| CQ1 | Which cultural objects were displayed in a given room during a specified interval? | Artwork relocation |
+| CQ2 | Which visitor trajectories occurred in the previous and new locations of a relocated artwork? | Artwork relocation |
+| CQ3 | Which rooms and connectivity relations were inaccessible during a specified interval? | Room closure |
+| CQ4 | Which trajectories crossed or avoided the affected area during a room closure? | Room closure |
+| CQ5 | Which temporary exhibitions and POIs were active during a visitor trajectory? | Temporary exhibition |
+| CQ6 | How did the valid museum configuration differ before and after a dynamic event? | Temporary exhibition (also tested on relocation and closure) |
+
+The six SPARQL 1.1 SELECT query templates are available in `queries/CQ1.rq` through `queries/CQ6.rq`. Their `VALUES` clauses specify the parameters. The runner also generates the parameterized queries for the individual test cases.
+
+### Validated results
+
+| Configuration | Stored nodes | Stored edges | Effective facts | RDF triples | Visitors |
+|---|---:|---:|---:|---:|---:|
+| Baseline | 92 | 129 | 106 | 3,901 | 3 |
+| Artwork relocation | 100 | 145 | 112 | 4,326 | 5 |
+| Room closure | 103 | 146 | 114 | 4,429 | 6 |
+| Temporary exhibition | 103 | 155 | 123 | 4,761 | 6 |
+
+Counts are per independent configuration. RDF triple counts include the representation overhead and must not be interpreted as DMKG edge counts.
+
+**Functional validation: 20/20 test cases passed (RDFLib 7.6.0).**
+
+| Query | Passed | Representative result |
+|---|---:|---|
+| CQ1 | 4/4 | P1 in R3 during [09:00, 12:00), then P1 and P7 in R7 during [12:00, 16:00) |
+| CQ2 | 1/1 | V4 in R3 at [11:30, 11:35); V5 in R7 at [12:20, 12:25) |
+| CQ3 | 3/3 | R5 and its incident navigation edge E45 inaccessible during [12:00, 14:00) |
+| CQ4 | 2/2 | V7 has no recorded entry into R5 during the closure |
+| CQ5 | 4/4 | E1 and its three member POIs (P4, P5, P6) active during V10's visit |
+| CQ6 | 6/6 | Exhibition activation produces six added and two removed facts; deactivation reverses them |
+
+CQ6 also detects the simultaneous reopening of R14 at 12:00. Its results are cross-checked against an independent Python set comparison of effective museum facts at the two query instants.
+
+### Generated artifacts
+
+- `results/rdf/*.ttl`: one RDF graph per configuration.
+- `results/rdf/dmkg.trig`: named-graph dataset with the ontology.
+- `results/rdf/statistics.json`: graph inventory and counts.
+- `results/sparql/*.csv`: query answers, including empty negative cases.
+- `results/sparql/competency_questions_results.json`: expected-result validation report and diagnostic elapsed times.
+- `results/sparql/*.rq`: instantiated test queries, regenerated locally by the runner.
+
+## 6. Repository organization
 
 ```text
-http://127.0.0.1:8050/
+gsitm-dmkg-visualizer/
+|-- app.py
+|-- README.md
+|-- requirements.txt
+|-- .gitignore
+|-- assets/
+|   `-- museum_plan.png
+|-- data/
+|   |-- spatial, POI, moving-object and differential CSV files
+|   |-- cross_edges.csv
+|   |-- scenarios/
+|   `-- validation/
+|-- ontology/
+|   `-- dmkg.ttl
+|-- queries/
+|   `-- CQ1.rq ... CQ6.rq
+|-- scripts/
+|   |-- build_validation_trajectories.py
+|   |-- test_validation_integration.py
+|   |-- export_rdf.py
+|   `-- run_competency_questions.py
+`-- results/
+    |-- rdf/
+    `-- sparql/
 ```
 
----
+The legacy `data/dynamic_nodes.csv` and `data/dynamic_edges.csv` files, if retained, are not required by the revised operational prototype. The scenario CSVs in `data/scenarios/` are the inputs for the three controlled dynamic events.
 
-## 14. Using the Visualizer
+## 7. Scope and limitations
 
-The interface allows the user to control:
+The validation demonstrates representational feasibility and expected query answers under the controlled test protocol. It does not establish general model correctness, scalability, storage efficiency, or predictive accuracy. The recorded execution times are diagnostic measurements, not a controlled performance benchmark.
 
-- displayed dimensions;
-- node types;
-- relation types;
-- dynamic scenario;
-- temporal visualization mode;
-- selected time.
+Room presence is not evidence of visual attention. Synthetic `observed` annotations are illustrative and are not measurements of visitor engagement. CQ4 distinguishes recorded entry from no recorded entry among visitors with a state in the closed room or a one-hop neighboring room; it does not infer a complete physical route or causal avoidance. CQ5 establishes temporal overlap with an exhibition and its membership facts, not necessarily an encounter with an artwork.
 
-### Complete Temporal Representation
+## 8. Citation, author and license
 
-The **Show all temporal states** mode displays the graph representation independently of a particular reconstruction time.
+Please cite the associated MBD2026 publication when using this research artifact. Final bibliographic details will be added when available.
 
-### Selected-Time Reconstruction
+**Alaa Eddine Siouane** — PhD Researcher, Nantes Université, LS2N, Polytech Nantes, France.
 
-The **Selected-time reconstruction** mode applies temporal validity according to the selected time.
+This demonstrator was developed as part of doctoral research on semantic indoor trajectories and dynamic museum environments.
 
-For museum configuration elements:
-
-```text
-start <= T < end
-```
-
-For synthetic visitor trajectory history:
-
-```text
-time_start <= T
-```
-
-Hovering over nodes and edges provides semantic information about graph entities and relations. Temporally qualified scenario relations also expose their validity intervals.
-
----
-
-## 15. Scenario Files
-
-Dynamic scenarios are stored separately from the baseline museum data.
-
-This separation is important because the scenarios are controlled validation cases rather than assertions about the baseline museum configuration.
-
-### `data/scenarios/artwork_relocation.csv`
-
-```csv
-scenario,entity,state,room,time_start,time_end
-artwork_relocation,P1,P1S1,R3,09:00,12:00
-artwork_relocation,P1,P1S2,R7,12:00,16:00
-```
-
-### `data/scenarios/room_closure.csv`
-
-```csv
-scenario,entity,state,time_start,time_end,status
-room_closure,R5,R5C1,12:00,14:00,closed
-```
-
-### `data/scenarios/temporary_exhibition.csv`
-
-```csv
-scenario,exhibition,state,room,time_start,time_end,poi_ids
-temporary_exhibition,E1,E1S1,R8,13:00,15:00,P4;P5;P6
-```
-
----
-
-## 16. Data and Scenario Provenance
-
-The application combines museum-oriented spatial and POI information with controlled proof-of-concept data.
-
-The dynamic events used in the three validation scenarios are **representative scenarios** introduced to test the expressive and temporal capabilities of the model.
-
-They should not be interpreted as documented historical events of the National Archaeological Museum of Athens.
-
-Similarly, the visitor trajectories are synthetically generated for representational validation and do not reproduce actual visitor behavior.
-
----
-
-## 17. Visitor–POI Interpretation
-
-Particular care must be taken when interpreting visitor–POI relationships.
-
-Spatial co-location between a visitor and a POI does not by itself demonstrate that the visitor observed, attended to, or interacted with the cultural object.
-
-Therefore, visitor–POI interaction relations should only be interpreted as actual observations when supported by an appropriate source of evidence.
-
-In the current proof of concept, visitor–POI `observed` relations may be synthetically instantiated to illustrate how such interaction information can be represented when appropriate evidence is available. They should not be interpreted as measurements of visual attention or actual visitor engagement.
-
----
-
-## 18. Reproducibility Protocol
-
-A scenario can be reproduced using the following procedure:
-
-1. keep the baseline museum graph unchanged;
-2. load the controlled scenario from `data/scenarios/`;
-3. select the corresponding scenario in the interface;
-4. activate **Selected-time reconstruction**;
-5. select a time before the event;
-6. inspect the reconstructed graph;
-7. select a time during the event;
-8. inspect the temporally valid configuration;
-9. select a time after the event;
-10. compare the resulting configurations and competency-question outputs.
-
-For example, for the temporary room closure:
-
-```text
-11:30 -> before closure
-13:00 -> during closure
-14:30 -> after closure
-```
-
-This provides a simple and reproducible validation of the temporal representation.
-
----
-
-## 19. Validation Scope and Limitations
-
-The prototype is intended to validate:
-
-- heterogeneous museum data integration;
-- persistent entity identity;
-- temporal state representation;
-- localized differential updates;
-- temporal evolution;
-- cross-dimensional relationships;
-- temporal validity;
-- museum configuration reconstruction;
-- competency-question support.
-
-The current implementation does **not** evaluate:
-
-- database scalability;
-- query execution performance;
-- storage efficiency;
-- graph compression;
-- predictive accuracy;
-- recommendation quality;
-- real visitor behavior.
-
-The competency questions are operationalized through scenario-specific temporal reconstruction and inspection of the graph elements required to answer them. They are not currently implemented as declarative queries over an RDF or graph-database backend.
-
-These aspects require separate experimental protocols and datasets.
-
----
-
-## 20. Technologies
-
-The demonstrator is implemented in Python using:
-
-- **Dash** — interactive web application;
-- **Plotly** — graph visualization;
-- **Pandas** — graph and scenario data processing;
-- **Pillow** — image processing support.
-
----
-
-## 21. Research Status
-
-This repository contains a **research proof-of-concept implementation**.
-
-It accompanies ongoing research on semantic indoor trajectories, G-SITM, and dynamic museum knowledge graphs.
-
-The current objective is to demonstrate that heterogeneous museum entities and representative dynamic events can be encoded within a unified graph while preserving:
-
-```text
-identity
-+
-semantics
-+
-temporal validity
-+
-evolution
-+
-cross-dimensional relationships
-```
-
----
-
-## 22. Citation
-
-If you use this repository or its concepts in academic work, please cite the associated publication.
-
-The final bibliographic information will be added after publication.
-
-```bibtex
-@inproceedings{gsitm_dmkg_2026,
-  title  = {A new Graph-based Semantic Indoor Trajectory Model for building a Dynamic Museum Knowledge Graph},
-  author = {Alaa Eddine Siouane and Claudia Marinica and Fabien Picarougne and Fabrice Guillet and Georgios Papaioannou},
-  year   = {2026},
-  note   = {Publication details to be updated}
-}
-```
-
----
-
-## 23. License
-
-A license has not yet been specified for the public release.
-
-Before publishing the repository, the redistribution rights of the museum floor plan, cultural heritage data, and any other external resources included in the repository should be verified.
-
-The software license should then be specified in a dedicated `LICENSE` file.
-
----
-
-## 24. Author
-
-**Alaa Eddine Siouane**  
-PhD Researcher  
-Nantes Université — LS2N  
-Polytech Nantes, France
-
-Research topic: **Semantic Indoor Trajectories and Dynamic Museum Environments**
-
----
-
-## 25. Acknowledgements
-
-This demonstrator was developed as part of doctoral research on semantic indoor trajectory modeling and dynamic museum environments.
-
-The National Archaeological Museum of Athens is used as the museum case study for the proof-of-concept instantiation.
-
----
-
-## Disclaimer
-
-This repository is a scientific research prototype. The controlled dynamic scenarios and synthetic visitor trajectories are intended solely for model demonstration and representational validation. They should not be interpreted as documented historical events or empirical observations of visitor behavior.
+A software license has not yet been specified. Redistribution rights for the museum floor plan and external cultural heritage resources should be verified before release; the inclusion of these resources does not itself grant reuse rights.
