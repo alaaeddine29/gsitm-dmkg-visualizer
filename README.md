@@ -221,5 +221,3 @@ Final proceedings metadata and a persistent publication link will be added when 
 **Alaa Eddine Siouane** — PhD Researcher, Nantes Université, LS2N, Polytech Nantes, France.
 
 This demonstrator was developed as part of doctoral research on semantic indoor trajectories and dynamic museum environments.
-
-A software license has not yet been specified. Public access to this repository does not by itself grant permission to reuse or redistribute its contents. The museum floor plan and external cultural heritage resources may be subject to separate rights; their redistribution permissions must be verified before release.
