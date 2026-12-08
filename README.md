@@ -8,7 +8,7 @@ The prototype integrates indoor spaces, cultural heritage Points of Interest (PO
 
 ## 1. Representation model
 
-The prototype instantiates three dimensions: spatial entities and connectivity (`D_space`), cultural heritage POIs and semantic relations (`D_poi`), and moving objects (`D_MO`). Cross-dimensional relations connect these dimensions.
+The prototype instantiates three dimensions: spatial entities and connectivity (`D_space`), cultural heritage POIs and semantic relations (`D_poi`), and moving objects (`D_mo`). Cross-dimensional relations connect these dimensions. The model also defines a context dimension (`D_context`), which is not instantiated in this proof of concept.
 
 | Node type | Role |
 |---|---|
@@ -41,12 +41,11 @@ Eight additional deterministic visitor fixtures (V4–V11) provide positive and 
 
 ## 3. Installation and use
 
-Clone the repository and select the revision branch:
+Clone the repository (the revised prototype is on the default `main` branch):
 
 ```bash
 git clone https://github.com/alaaeddine29/gsitm-dmkg-visualizer.git
 cd gsitm-dmkg-visualizer
-git checkout revision/mbd2026
 python -m venv .venv
 ```
 
@@ -119,7 +118,7 @@ The scenario fixtures are already included. To regenerate them, optionally run `
 | CQ1 | Which cultural objects were displayed in a given room during a specified interval? | Artwork relocation |
 | CQ2 | Which visitor trajectories occurred in the previous and new locations of a relocated artwork? | Artwork relocation |
 | CQ3 | Which rooms and connectivity relations were inaccessible during a specified interval? | Room closure |
-| CQ4 | Which trajectories crossed or avoided the affected area during a room closure? | Room closure |
+| CQ4 | Which trajectories in the closed room or its one-hop neighborhood have recorded entry or no recorded entry into the room during closure? | Room closure |
 | CQ5 | Which temporary exhibitions and POIs were active during a visitor trajectory? | Temporary exhibition |
 | CQ6 | How did the valid museum configuration differ before and after a dynamic event? | Temporary exhibition (also tested on relocation and closure) |
 
@@ -173,6 +172,8 @@ gsitm-dmkg-visualizer/
 |   |-- cross_edges.csv
 |   |-- scenarios/
 |   `-- validation/
+|-- docs/
+|   `-- figures/             # Supplementary figures S1–S5
 |-- ontology/
 |   `-- dmkg.ttl
 |-- queries/
@@ -189,18 +190,36 @@ gsitm-dmkg-visualizer/
 
 The legacy `data/dynamic_nodes.csv` and `data/dynamic_edges.csv` files, if retained, are not required by the revised operational prototype. The scenario CSVs in `data/scenarios/` are the inputs for the three controlled dynamic events.
 
-## 7. Scope and limitations
+## 7. Supplementary figures
+
+The five supplementary figures referenced in Appendix B of the manuscript are listed below. See the [supplementary figure documentation](docs/figures/README.md) for provenance and interpretation.
+
+| Figure | Description |
+|---|---|
+| [S1](docs/figures/S1-museum-floor-plan.png) | Museum ground-floor plan |
+| [S2](docs/figures/S2-spatial-dimension.png) | Spatial dimension |
+| [S3](docs/figures/S3-poi-dimension.png) | Points of Interest dimension |
+| [S4](docs/figures/S4-moving-object-dimension.png) | Moving-object dimension |
+| [S5](docs/figures/S5-cross-dimensional-integration.png) | Cross-dimensional integration |
+
+The supplementary illustrations should be interpreted according to their documented provenance; the graph counts and executable validation results in Section 5 are the quantitative reference for the revised prototype.
+
+## 8. Scope and limitations
 
 The validation demonstrates representational feasibility and expected query answers under the controlled test protocol. It does not establish general model correctness, scalability, storage efficiency, or predictive accuracy. The recorded execution times are diagnostic measurements, not a controlled performance benchmark.
 
 Room presence is not evidence of visual attention. Synthetic `observed` annotations are illustrative and are not measurements of visitor engagement. CQ4 distinguishes recorded entry from no recorded entry among visitors with a state in the closed room or a one-hop neighboring room; it does not infer a complete physical route or causal avoidance. CQ5 establishes temporal overlap with an exhibition and its membership facts, not necessarily an encounter with an artwork.
 
-## 8. Citation, author and license
+## 9. Citation, authors and license
 
-Please cite the associated MBD2026 publication when using this research artifact. Final bibliographic details will be added when available.
+Please cite the associated paper when using this research artifact:
+
+> Alaa Eddine Siouane, Claudia Marinica, Fabien Picarougne, Fabrice Guillet, and Georgios Papaioannou. *Dynamic Museum Knowledge Graphs: A Semantic and Temporal Representation of Evolving Museums and Visitor Trajectories.* Museum Big Data 2026 (MBD 2026).
+
+Final proceedings metadata and a persistent publication link will be added when available.
 
 **Alaa Eddine Siouane** — PhD Researcher, Nantes Université, LS2N, Polytech Nantes, France.
 
 This demonstrator was developed as part of doctoral research on semantic indoor trajectories and dynamic museum environments.
 
-A software license has not yet been specified. Redistribution rights for the museum floor plan and external cultural heritage resources should be verified before release; the inclusion of these resources does not itself grant reuse rights.
+A software license has not yet been specified. Public access to this repository does not by itself grant permission to reuse or redistribute its contents. The museum floor plan and external cultural heritage resources may be subject to separate rights; their redistribution permissions must be verified before release.
